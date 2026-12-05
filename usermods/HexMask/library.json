@@ -1,0 +1,5 @@
+{
+  "name": "HexMask",
+  "build": { "libArchive": false },
+  "dependencies": {}
+}
