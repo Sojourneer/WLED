@@ -190,13 +190,13 @@ class HexMaskUsermod : public Usermod {
     }
 
     void addToJsonState(JsonObject& root) {
-      JsonObject usermod = root[FPSTR(_name)];
-      if (usermod.isNull()) usermod = root.createNestedObject(FPSTR(_name));
+      JsonObject usermod = root["HexMask"];
+      if (usermod.isNull()) usermod = root.createNestedObject("HexMask");
       usermod["enabled"] = enabled;
     }
     
     void readFromJsonState(JsonObject& root) {
-      JsonObject usermod = root[FPSTR(_name)];
+      JsonObject usermod = root["HexMask"];
       if (!usermod.isNull()) {
         enabled = usermod["enabled"] | enabled;
       }
