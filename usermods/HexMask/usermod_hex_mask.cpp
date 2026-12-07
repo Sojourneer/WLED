@@ -188,6 +188,20 @@ class HexMaskUsermod : public Usermod {
       lastStepTime = millis();
       return true;
     }
+
+    void addToJsonState(JsonObject& root) {
+      JsonObject usermod = root[FPSTR(_name)];
+      if (usermod.isNull()) usermod = root.createNestedObject(FPSTR(_name));
+      usermod["enabled"] = enabled;
+    }
+    
+    void readFromJsonState(JsonObject& root) {
+      JsonObject usermod = root[FPSTR(_name)];
+      if (!usermod.isNull()) {
+        enabled = usermod["enabled"] | enabled;
+      }
+    }
+
 };
 
 static HexMaskUsermod hex_mask_usermod;
