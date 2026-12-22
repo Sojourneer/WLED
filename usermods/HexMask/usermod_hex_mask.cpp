@@ -202,6 +202,9 @@ class HexMaskUsermod : public Usermod {
       }
     }
 
+    uint16_t getId() override {
+      return USERMOD_ID_HEX_MASK;
+    }
 };
 
 static HexMaskUsermod hex_mask_usermod;
