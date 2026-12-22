@@ -1,0 +1,5 @@
+{
+  "name": "MagicMirror",
+  "build": { "libArchive": false },
+  "dependencies": {}
+}

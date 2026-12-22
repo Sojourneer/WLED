@@ -1,0 +1,5 @@
+{
+  "name": "SerialPositionSensor",
+  "build": { "libArchive": false },
+  "dependencies": {}
+}

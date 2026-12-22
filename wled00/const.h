@@ -230,6 +230,10 @@ static_assert(WLED_MAX_BUSSES <= 32, "WLED_MAX_BUSSES exceeds hard limit");
 #define USERMOD_ID_RF433                 56     //Usermod "usermod_v2_RF433.h"
 #define USERMOD_ID_BRIGHTNESS_FOLLOW_SUN 57     //Usermod "usermod_v2_brightness_follow_sun.h"
 #define USERMOD_ID_USER_FX               58     //Usermod "user_fx"
+#define USERMOD_ID_HEX_MASK              1001     //Usermod "usermod_hex_mask.cpp"
+#define USERMOD_ID_SERIAL_POSITION_SENSOR 1002     //Usermod "usermod_serial_position_sensor.cpp"
+#define USERMOD_ID_MAGIC_MIRROR          1003     //Usermod "usermod_magic_mirror.cpp"
+
 
 //Wifi encryption type
 #ifdef WLED_ENABLE_WPA_ENTERPRISE
