@@ -1,0 +1,5 @@
+{
+  "name": "Kprop",
+  "build": { "libArchive": false },
+  "dependencies": {}
+}
