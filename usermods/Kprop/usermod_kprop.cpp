@@ -16,6 +16,7 @@ class KpropUsermod : public Usermod {
     enum class Effect : uint8_t { None, Chase, Alternating, ColorWheel };
 
     struct State {
+      bool enabled = true;
       Effect effect = Effect::None;
       String permutation = "none";
       uint8_t speed = 128;
@@ -184,7 +185,7 @@ class KpropUsermod : public Usermod {
     // Copy the one-prop source frame into the configured output range.
     void handleOverlayDraw() override {
       if (!lock()) return;
-      if (reloadGeometry || geometry.prop.empty() || propCount == 0) {
+      if (!state.enabled || reloadGeometry || geometry.prop.empty() || propCount == 0) {
         unlock();
         return;
       }
@@ -198,16 +199,21 @@ class KpropUsermod : public Usermod {
       Segment& output = strip.getSegment(outputId);
       // Include the output-relative starting offset when checking available space.
       uint32_t required = uint32_t(startPixel) + uint32_t(propCount) * geometry.prop.size();
-      if (!source.isActive() || !output.isActive() || source.is2D() || output.is2D() ||
-          source.virtualLength() != geometry.prop.size() || required > output.length() ||
-          uint32_t(output.start) + required > strip.getLengthTotal()) {
-        configError = "Invalid segment size or output range";
+      if      (!source.isActive()) configError = "Source segment is inactive";
+      else if (!output.isActive()) configError = "Output segment is inactive";
+      else if (source.is2D()) configError = "Source segment is not 1D";
+      else if (output.is2D()) configError = "Output segment is not 1D";
+      else if (source.virtualLength() != geometry.prop.size()) configError = "Source segment length does not match geometry";
+      else if (required > output.length()) configError = "Props exceed output segment length";
+      else if (uint32_t(output.start) + required > strip.getLengthTotal()) configError = "Props exceed total LED count";
+      else configError = nullptr;
+      if (configError) {
         unlock();
         return;
       }
       // A zero-opacity source still renders its effect without directly lighting LEDs.
       if (source.currentBri() != 0) {
-        configError = "Source segment must have zero opacity";
+        configError = "Source segment must have power turned off";
         unlock();
         return;
       }
@@ -264,6 +270,7 @@ class KpropUsermod : public Usermod {
     void addToConfig(JsonObject& root) override {
       if (!lock()) return;
       JsonObject top = root.createNestedObject("Kprop");
+      top["enabled"] = state.enabled;
       top["geometry"] = filename;
       top["source"] = sourceId;
       top["output"] = outputId;
@@ -279,13 +286,15 @@ class KpropUsermod : public Usermod {
       if (!lock()) return false;
       if (!top["geometry"].is<const char*>() || !top["source"].is<uint16_t>() ||
           !top["output"].is<uint16_t>() || !top["start"].is<uint16_t>() ||
-          !top["count"].is<uint16_t>()) {
+          !top["count"].is<uint16_t>() ||
+          (top.containsKey("enabled") && !top["enabled"].is<bool>())) {
         updateError = "Invalid configuration";
         DEBUG_PRINTLN(F("Kprop: invalid configuration"));
         unlock();
         return false;
       }
       uint16_t nextCount = top["count"];
+      bool nextEnabled = top["enabled"] | state.enabled;
       // Preserve JSON state by rejecting a count incompatible with chase settings.
       if (nextCount && (state.width > nextCount || state.spacing > nextCount)) {
         updateError = "Chase width or spacing exceeds prop count";
@@ -294,11 +303,12 @@ class KpropUsermod : public Usermod {
         return false;
       }
       // Configuration changes restart animation timing, not the saved JSON state.
-      if (filename != top["geometry"].as<const char*>() || sourceId != top["source"].as<uint16_t>() ||
+      if (state.enabled != nextEnabled || filename != top["geometry"].as<const char*>() || sourceId != top["source"].as<uint16_t>() ||
           outputId != top["output"].as<uint16_t>() || startPixel != top["start"].as<uint16_t>() ||
           propCount != nextCount) {
         animationStart = millis();
       }
+      state.enabled = nextEnabled;
       filename = top["geometry"].as<const char*>();
       sourceId = top["source"];
       outputId = top["output"];
@@ -314,6 +324,7 @@ class KpropUsermod : public Usermod {
     void addToJsonState(JsonObject& root) override {
       if (!lock()) return;
       JsonObject top = root.createNestedObject("Kprop");
+      top["enabled"] = state.enabled;
       top["effect"] = effectName(state.effect);
       top["permutation"] = state.permutation;
       top["speed"] = state.speed;
@@ -330,6 +341,10 @@ class KpropUsermod : public Usermod {
       // Start with the current state so omitted fields retain their values.
       State next = state;
       bool valid = true;
+      if (top.containsKey("enabled")) {
+        if (!top["enabled"].is<bool>()) valid = false;
+        else next.enabled = top["enabled"];
+      }
       if (top.containsKey("effect")) valid &= parseEffect(top["effect"].as<const char*>(), next.effect);
       if (top.containsKey("permutation")) {
         const char* name = top["permutation"].as<const char*>();

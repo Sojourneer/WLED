@@ -15,6 +15,7 @@ scope: Replication of one effect across identical LED props and prop-level effec
 | 2026-12-22 | Simplify the color effect to an animated color-wheel offset. |
 | 2026-12-22 | List usermod configuration parameters. |
 | 2026-12-22 | Propose JSON state variables. |
+| 2026-12-23 | Add Kprop enable control. |
 
 ## Contents
 
@@ -141,6 +142,7 @@ These settings are configured on the usermod configuration page:
 
 | Parameter | Purpose |
 | --- | --- |
+| Enabled | Enable or disable Kprop's overlay. |
 | Geometry filename | Select a `kprop<n>.json` file on the device filesystem. |
 | Source segment ID | Select the separate, zero-opacity segment rendering one prop. |
 | Output segment ID | Select the segment receiving the replicated output. |
@@ -151,18 +153,20 @@ The prop size comes from the geometry file. The selected geometry, source and
 output segments, starting offset, and prop count must be compatible. Effect
 selection, effect parameters, and the permutation name are JSON state, not
 these configuration settings. Changing a Kprop configuration value resets the
-running animation to its starting position but preserves JSON state. A prop
+running animation to its starting position but preserves the other JSON state. A prop
 count smaller than the current chase width or spacing is rejected. If a
 selected geometry lacks the current permutation, Kprop retains both settings,
 reports the problem, and does not render until it is resolved.
+The configuration checkbox and JSON state control the same enable setting.
+When disabled, Kprop does not draw its overlay; normal segment output remains.
 
 ### JSON state
 
-The following variables are proposed under a `Kprop` JSON state object. Names
-and ranges are for review; they are not implemented yet.
+The following variables are available under a `Kprop` JSON state object.
 
 | Variable | Type and values | Purpose |
 | --- | --- | --- |
+| `enabled` | Boolean | Enable or disable Kprop's overlay; defaults to `true`. |
 | `effect` | String: `none`, `chase`, `alternating`, `color_wheel` | Select one meta-effect; `none` replicates without a meta-effect. |
 | `permutation` | String: `none` or a name from the geometry file | Select a permutation; `none` uses the original ordering. |
 | `speed` | Integer: 0-255 | Animation speed for `chase` and `color_wheel`; larger values are faster. |
